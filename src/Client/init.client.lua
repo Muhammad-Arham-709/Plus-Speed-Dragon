@@ -1,24 +1,104 @@
 --[[
-	Client bootstrap.
+	Client bootstrap + debug HUD.
 
-	StatSpeed / Level / Wins / Rebirths are all server-authoritative and read
-	via player Attributes, which replicate to the client automatically - so
-	this script only needs to wire up the single Rebirth button once it exists
-	in your UI.
+	Displays StatSpeed / Level / WalkSpeed / Wins / Rebirths / multipliers
+	live in the corner of the screen (server Attributes replicate to the
+	client automatically) and wires the Rebirth button to the server.
+
+	This whole HUD is a temporary debug tool - swap it for real UI whenever
+	you're ready, the underlying attributes/remote don't change.
 ]]
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
 
 local remotes = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Remotes")
 local rebirthEvent = remotes:WaitForChild("RebirthRequest")
 
--- TODO: hook this up to your actual Rebirth GUI button, e.g.
--- local rebirthButton = player.PlayerGui:WaitForChild("RebirthGui").RebirthButton
--- rebirthButton.Activated:Connect(function()
--- 	rebirthEvent:FireServer()
--- end)
+-- === Build the HUD ===
 
-print("[+1 Speed Dragon Evolve] client ready")
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "DebugHUD"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = playerGui
+
+local frame = Instance.new("Frame")
+frame.Name = "StatsFrame"
+frame.Size = UDim2.new(0, 220, 0, 190)
+frame.Position = UDim2.new(0, 20, 0, 20)
+frame.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
+frame.BackgroundTransparency = 0.25
+frame.BorderSizePixel = 0
+frame.Parent = screenGui
+
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 8)
+corner.Parent = frame
+
+local layout = Instance.new("UIListLayout")
+layout.Padding = UDim.new(0, 2)
+layout.Parent = frame
+
+local uiPadding = Instance.new("UIPadding")
+uiPadding.PaddingTop = UDim.new(0, 8)
+uiPadding.PaddingLeft = UDim.new(0, 10)
+uiPadding.Parent = frame
+
+local statOrder = { "StatSpeed", "Level", "WalkSpeed", "Wins", "Rebirths", "RebirthMultiplier", "DragonMultiplier" }
+local statLabels = {}
+
+for _, statName in ipairs(statOrder) do
+	local label = Instance.new("TextLabel")
+	label.Name = statName .. "Label"
+	label.Size = UDim2.new(1, -10, 0, 22)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.GothamBold
+	label.TextSize = 16
+	label.TextColor3 = Color3.new(1, 1, 1)
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.Text = statName .. ": 0"
+	label.Parent = frame
+	statLabels[statName] = label
+end
+
+local rebirthButton = Instance.new("TextButton")
+rebirthButton.Name = "RebirthButton"
+rebirthButton.Size = UDim2.new(1, -20, 0, 32)
+rebirthButton.Position = UDim2.new(0, 10, 1, -40)
+rebirthButton.BackgroundColor3 = Color3.fromRGB(150, 60, 255)
+rebirthButton.Font = Enum.Font.GothamBold
+rebirthButton.TextSize = 16
+rebirthButton.TextColor3 = Color3.new(1, 1, 1)
+rebirthButton.Text = "Rebirth"
+rebirthButton.Parent = frame
+
+local buttonCorner = Instance.new("UICorner")
+buttonCorner.CornerRadius = UDim.new(0, 6)
+buttonCorner.Parent = rebirthButton
+
+rebirthButton.Activated:Connect(function()
+	rebirthEvent:FireServer()
+end)
+
+-- === Keep it updated ===
+
+local function refresh()
+	statLabels.StatSpeed.Text = ("StatSpeed: %.1f"):format(player:GetAttribute("StatSpeed") or 0)
+	statLabels.Level.Text = "Level: " .. tostring(player:GetAttribute("Level") or 1)
+	statLabels.Wins.Text = "Wins: " .. tostring(player:GetAttribute("Wins") or 0)
+	statLabels.Rebirths.Text = "Rebirths: " .. tostring(player:GetAttribute("Rebirths") or 0)
+	statLabels.RebirthMultiplier.Text = ("RebirthMult: x%.2f"):format(player:GetAttribute("RebirthMultiplier") or 1)
+	statLabels.DragonMultiplier.Text = ("DragonMult: x%.2f"):format(player:GetAttribute("DragonMultiplier") or 1)
+
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	statLabels.WalkSpeed.Text = ("WalkSpeed: %.1f"):format(humanoid and humanoid.WalkSpeed or 0)
+end
+
+RunService.Heartbeat:Connect(refresh)
+
+print("[+1 Speed Dragon Evolve] client ready, debug HUD active")
