@@ -1,12 +1,17 @@
 -- Shared/Config/SpeedConfig.lua
 local SpeedConfig = {}
 
--- How much StatSpeed is gained per stud walked (before multipliers)
+-- How much StatSpeed is gained per stud/sec of smoothed speed, per second
 SpeedConfig.SPEED_PER_STUD = 0.1
 
--- Minimum distance (studs) the player must move in a frame before we count
--- it. Filters out physics jitter while standing still.
-SpeedConfig.MIN_DELTA_THRESHOLD = 0.05
+-- Exponential moving average weight applied to raw velocity each Heartbeat.
+-- Lower = smoother/slower to react, higher = snappier/more jittery.
+-- This is what makes StatSpeed climb fluidly instead of in jumpy chunks.
+SpeedConfig.SMOOTHING_FACTOR = 0.12
+
+-- Smoothed speed (studs/sec) below which we treat the player as stationary,
+-- so standing still never slowly drains/adds fractional StatSpeed.
+SpeedConfig.VELOCITY_EPSILON = 0.05
 
 -- Level thresholds: key = Level, value = StatSpeed required to reach it.
 -- Level 1 is the starting level (0 StatSpeed required).

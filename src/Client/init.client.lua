@@ -2,11 +2,9 @@
 	Client bootstrap + debug HUD.
 
 	Displays StatSpeed / Level / WalkSpeed / Wins / Rebirths / multipliers
-	live in the corner of the screen (server Attributes replicate to the
-	client automatically) and wires the Rebirth button to the server.
-
-	This whole HUD is a temporary debug tool - swap it for real UI whenever
-	you're ready, the underlying attributes/remote don't change.
+	live in the corner of the screen. The displayed StatSpeed number is
+	lerped toward the real attribute each frame so it reads as a smooth
+	climb even if replication ticks aren't perfectly even.
 ]]
 
 local Players = game:GetService("Players")
@@ -86,8 +84,13 @@ end)
 
 -- === Keep it updated ===
 
-local function refresh()
-	statLabels.StatSpeed.Text = ("StatSpeed: %.1f"):format(player:GetAttribute("StatSpeed") or 0)
+local displayedStatSpeed = 0
+
+local function refresh(dt: number)
+	local targetStatSpeed = player:GetAttribute("StatSpeed") or 0
+	displayedStatSpeed += (targetStatSpeed - displayedStatSpeed) * math.min(dt * 10, 1)
+
+	statLabels.StatSpeed.Text = ("StatSpeed: %.1f"):format(displayedStatSpeed)
 	statLabels.Level.Text = "Level: " .. tostring(player:GetAttribute("Level") or 1)
 	statLabels.Wins.Text = "Wins: " .. tostring(player:GetAttribute("Wins") or 0)
 	statLabels.Rebirths.Text = "Rebirths: " .. tostring(player:GetAttribute("Rebirths") or 0)

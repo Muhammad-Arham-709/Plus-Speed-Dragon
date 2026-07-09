@@ -2,9 +2,8 @@
 	DevObbyBuilder
 
 	STUDIO-ONLY placeholder geometry generator. Builds a minimal test rig
-	(numbered ObbyPlates, a KillPlane, three DragonPlates) directly in
-	Workspace on server start, so WinsService/DragonService have something
-	to touch while you're still designing the real obby.
+	(point-valued ObbyPlates, a KillPlane, three DragonPlates - each with a
+	burst-capable particle emitter) directly in Workspace on server start.
 
 	Safe to leave in the project: it checks RunService:IsStudio() and skips
 	entirely if Workspace.Obby already exists, so it will never run in a
@@ -29,6 +28,17 @@ local function createPlate(parent: Instance, name: string, position: Vector3, co
 	part.Color = color
 	part.Material = Enum.Material.Neon
 	part.Parent = parent
+
+	-- burst-only particle emitter, triggered on touch via PlateEffects.BurstParticles
+	local emitter = Instance.new("ParticleEmitter")
+	emitter.Name = "TouchEffect"
+	emitter.Color = ColorSequence.new(color)
+	emitter.Size = NumberSequence.new(0.6)
+	emitter.Lifetime = NumberRange.new(0.4, 0.8)
+	emitter.Speed = NumberRange.new(6, 12)
+	emitter.SpreadAngle = Vector2.new(180, 180)
+	emitter.Rate = 0 -- idle by default; effects call :Emit() for bursts
+	emitter.Parent = part
 
 	local billboard = Instance.new("BillboardGui")
 	billboard.Size = UDim2.new(0, 120, 0, 40)
@@ -62,16 +72,17 @@ function DevObbyBuilder.Build()
 	obby.Name = "Obby"
 	obby.Parent = Workspace
 
-	-- three ObbyPlates in a line, touch them in order 1 -> 2 -> 3
+	-- ObbyPlates named by POINT VALUE - touch any of them any number of
+	-- times to earn that many Wins each time
 	local obbyPlates = Instance.new("Folder")
 	obbyPlates.Name = "ObbyPlates"
 	obbyPlates.Parent = obby
 
-	createPlate(obbyPlates, "1", Vector3.new(0, 1, 20), Color3.fromRGB(70, 160, 255))
-	createPlate(obbyPlates, "2", Vector3.new(0, 1, 40), Color3.fromRGB(70, 160, 255))
-	createPlate(obbyPlates, "3", Vector3.new(0, 1, 60), Color3.fromRGB(70, 160, 255))
+	createPlate(obbyPlates, "2", Vector3.new(0, 1, 20), Color3.fromRGB(70, 160, 255))
+	createPlate(obbyPlates, "3", Vector3.new(0, 1, 40), Color3.fromRGB(70, 160, 255))
+	createPlate(obbyPlates, "5", Vector3.new(0, 1, 60), Color3.fromRGB(70, 160, 255))
 
-	-- wide low plane under the obby line that resets stage progress on touch
+	-- wide low plane under the obby line that respawns the player on touch
 	local killPlane = Instance.new("Part")
 	killPlane.Name = "KillPlane"
 	killPlane.Size = Vector3.new(300, 2, 300)
